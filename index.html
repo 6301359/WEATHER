@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Irrewarra CFA Weather</title>
+<title>Irrewarra CFA - BOM Mount Gellibrand</title>
 <style>
   :root {
     --bg: #000000; --fg: #ffffff;
@@ -38,8 +38,6 @@
   .c-temp { color: var(--c-temp); } .c-wind { color: var(--c-wind); } .c-gust { color: var(--c-gust); }
   .c-hum { color: var(--c-hum); } .c-dt { color: var(--c-dt); } .c-baro { color: var(--c-baro); } .c-rain { color: var(--c-rain); }
   .warn { color: #f97316 !important; } .danger { color: #ef4444 !important; }
-
-  /* Subtle corner heartbeat indicator (green = fresh, amber = retrying, red = stale > 45m) */
   #heartbeat {
     position: fixed; bottom: 10px; right: 12px; display: flex; align-items: center; gap: 6px;
     font-size: 13px; font-weight: 700; opacity: 0.55; z-index: 50;
@@ -47,7 +45,6 @@
   #hb-dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; }
   #hb-dot.retrying { background: #f59e0b; }
   #hb-dot.stale { background: #ef4444; }
-
   #err {
     position: fixed; inset: 0; background: var(--bg); color: #ef4444;
     display: flex; align-items: center; justify-content: center;
@@ -57,7 +54,7 @@
 </style>
 </head>
 <body>
-  <div id="err">Loading Irrewarra Weather...</div>
+  <div id="err">Loading BOM Mount Gellibrand...</div>
 
   <div class="slide active" id="s-0">
     <div class="label c-temp fit" data-h="0.26">TEMP</div>
@@ -103,12 +100,10 @@
   <div id="heartbeat"><span id="hb-dot"></span><span id="hb-time">--:--</span></div>
 
 <script>
-  const LAT = -38.3122, LON = 143.6362;
-  const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
-  let idx = 0;
-  let hasLoadedOnce = false;
-  let lastSuccessMs = 0;
-  let fetchTimer = null;
+  const RELAY_URL = './mt-gellibrand.json';
+
+  const degMap = { N:0, NNE:22.5, NE:45, ENE:67.5, E:90, ESE:112.5, SE:135, SSE:157.5, S:180, SSW:202.5, SW:225, WSW:247.5, W:270, WNW:292.5, NW:315, NNW:337.5 };
+  let idx = 0, loaded = false, lastOk = 0, timer = null;
 
   function fit() {
     const w = window.innerWidth * 0.94, h = window.innerHeight;
@@ -116,8 +111,7 @@
       el.style.fontSize = '100px';
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) return;
-      const maxH = h * (parseFloat(el.dataset.h) || 0.6);
-      el.style.fontSize = Math.floor(100 * Math.min(w / r.width, maxH / r.height)) + 'px';
+      el.style.fontSize = Math.floor(100 * Math.min(w / r.width, (h * (parseFloat(el.dataset.h) || 0.6)) / r.height)) + 'px';
     });
   }
   window.addEventListener('resize', fit);
@@ -128,80 +122,69 @@
     document.getElementById('s-' + idx).classList.add('active');
   }, 5000);
 
-  function deltaT(t, rh) {
-    const tw = t * Math.atan(0.151977 * Math.sqrt(rh + 8.313659)) + Math.atan(t + rh) - Math.atan(rh - 1.676331) + 0.00391838 * Math.pow(rh, 1.5) * Math.atan(0.023101 * rh) - 4.686035;
-    return t - tw;
+  function setTheme() {
+    const hr = Number(new Date().toLocaleTimeString('en-AU', { timeZone: 'Australia/Melbourne', hour: '2-digit', hour12: false }));
+    document.body.classList.toggle('day-mode', hr >= 6 && hr < 20);
   }
+  setTheme();
+  setInterval(setTheme, 60000);
 
-  // Flag data as stale if no successful refresh occurs for 45 minutes
   setInterval(() => {
-    if (lastSuccessMs && (Date.now() - lastSuccessMs > 2700000)) {
-      document.getElementById('hb-dot').className = 'stale';
-    }
+    if (lastOk && Date.now() - lastOk > 3600000) document.getElementById('hb-dot').className = 'stale';
   }, 30000);
 
   async function load() {
-    clearTimeout(fetchTimer);
+    clearTimeout(timer);
     const dot = document.getElementById('hb-dot');
-    const url = new URL('/v1/forecast', 'https://' + ['api','open-meteo','com'].join('.'));
-    url.searchParams.set('latitude', LAT);
-    url.searchParams.set('longitude', LON);
-    url.searchParams.set('current', 'temperature_2m,relative_humidity_2m,is_day,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m');
-    url.searchParams.set('daily', 'precipitation_sum');
-    url.searchParams.set('timezone', 'Australia/Melbourne');
-    url.searchParams.set('forecast_days', '1');
-    url.searchParams.set('_cb', Date.now()); // Cache-buster prevents stale kiosk caching
-
     try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 12000);
-      const res = await fetch(url.toString(), { cache: 'no-store', signal: controller.signal });
-      clearTimeout(timeoutId);
+      const ctrl = new AbortController();
+      const id = setTimeout(() => ctrl.abort(), 12000);
+      const r = await fetch(RELAY_URL + '?_=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(id);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const o = j.observations.data[0];
 
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const d = await res.json(), c = d.current;
-      document.body.classList.toggle('day-mode', c.is_day === 1);
+      const dir = (o.wind_dir && o.wind_dir !== '-') ? o.wind_dir.toUpperCase() : 'CALM';
+      const spd = o.wind_spd_kmh !== null ? Math.round(o.wind_spd_kmh) : 0;
+      const baro = o.press_msl !== null ? Math.round(o.press_msl) : (o.press_qnh !== null ? Math.round(o.press_qnh) : '--');
+      const dt = o.delta_t !== null ? Number(o.delta_t) : null;
 
-      document.getElementById('v-temp').textContent = c.temperature_2m.toFixed(1);
-      document.getElementById('v-dir').textContent = dirs[Math.round(c.wind_direction_10m / 22.5) % 16];
-      document.getElementById('v-spd').textContent = Math.round(c.wind_speed_10m);
-      document.getElementById('v-gust').textContent = Math.round(c.wind_gusts_10m);
-      document.getElementById('v-hum').textContent = Math.round(c.relative_humidity_2m);
-      document.getElementById('v-baro').textContent = Math.round(c.pressure_msl);
-      document.getElementById('v-rain').textContent = (d.daily?.precipitation_sum?.[0] ?? 0).toFixed(1);
-      document.getElementById('arrow').style.transform = `rotate(${c.wind_direction_10m}deg)`;
+      document.getElementById('v-temp').textContent = o.air_temp !== null ? Number(o.air_temp).toFixed(1) : '--';
+      document.getElementById('v-dir').textContent = dir;
+      document.getElementById('v-spd').textContent = spd;
+      document.getElementById('v-gust').textContent = o.gust_kmh !== null ? Math.round(o.gust_kmh) : spd;
+      document.getElementById('v-hum').textContent = o.rel_hum !== null ? Math.round(o.rel_hum) : '--';
+      document.getElementById('v-baro').textContent = baro;
+      document.getElementById('v-rain').textContent = (o.rain_trace && o.rain_trace !== '-') ? Number(o.rain_trace).toFixed(1) : '0.0';
 
-      const dt = deltaT(c.temperature_2m, c.relative_humidity_2m);
-      document.getElementById('v-dt').textContent = dt.toFixed(1);
-      ['v-dt','l-dt','u-dt'].forEach(id => {
-        const el = document.getElementById(id);
-        el.classList.remove('warn', 'danger');
-        if (dt >= 10) el.classList.add('danger');
-        else if (dt >= 8) el.classList.add('warn');
-      });
+      if (degMap[dir] !== undefined) document.getElementById('arrow').style.transform = `rotate(${degMap[dir]}deg)`;
 
-      hasLoadedOnce = true;
-      lastSuccessMs = Date.now();
+      if (dt !== null) {
+        document.getElementById('v-dt').textContent = dt.toFixed(1);
+        ['v-dt','l-dt','u-dt'].forEach(id => {
+          const el = document.getElementById(id);
+          el.classList.remove('warn', 'danger');
+          if (dt >= 10) el.classList.add('danger');
+          else if (dt >= 8) el.classList.add('warn');
+        });
+      }
+
+      loaded = true;
+      lastOk = Date.now();
       dot.className = '';
-      // Show the API's observation timestamp (e.g., "10:45") in the bottom corner
-      document.getElementById('hb-time').textContent = (c.time || '').split('T')[1] || 'LIVE';
+      document.getElementById('hb-time').textContent = (o.local_date_time || '').split('/')[1] || 'BOM';
       document.getElementById('err').classList.add('hidden');
       fit();
-
-      // Schedule next fetch 1 minute after the next 15-min quarter-hour mark (:01, :16, :31, :46)
-      const now = new Date();
-      const minsToNextQuarter = 15 - (now.getMinutes() % 15);
-      const nextMs = ((minsToNextQuarter + 1) * 60 - now.getSeconds()) * 1000;
-      fetchTimer = setTimeout(load, Math.max(60000, nextMs));
+      timer = setTimeout(load, 300000);
     } catch (e) {
       dot.className = 'retrying';
-      if (!hasLoadedOnce) {
+      if (!loaded) {
         const err = document.getElementById('err');
-        err.textContent = 'Retrying: ' + e.message;
+        err.textContent = 'BOM Retrying: ' + e.message;
         err.classList.remove('hidden');
       }
-      // Fast retry every 15 seconds if offline or dropped
-      fetchTimer = setTimeout(load, 15000);
+      timer = setTimeout(load, 20000);
     }
   }
 
