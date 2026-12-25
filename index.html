@@ -38,6 +38,16 @@
   .c-temp { color: var(--c-temp); } .c-wind { color: var(--c-wind); } .c-gust { color: var(--c-gust); }
   .c-hum { color: var(--c-hum); } .c-dt { color: var(--c-dt); } .c-baro { color: var(--c-baro); } .c-rain { color: var(--c-rain); }
   .warn { color: #f97316 !important; } .danger { color: #ef4444 !important; }
+
+  /* Subtle corner heartbeat indicator (green = fresh, amber = retrying, red = stale > 45m) */
+  #heartbeat {
+    position: fixed; bottom: 10px; right: 12px; display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700; opacity: 0.55; z-index: 50;
+  }
+  #hb-dot { width: 10px; height: 10px; border-radius: 50%; background: #22c55e; }
+  #hb-dot.retrying { background: #f59e0b; }
+  #hb-dot.stale { background: #ef4444; }
+
   #err {
     position: fixed; inset: 0; background: var(--bg); color: #ef4444;
     display: flex; align-items: center; justify-content: center;
@@ -90,10 +100,15 @@
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-rain">--</span><span class="unit c-rain">mm</span></div></div>
   </div>
 
+  <div id="heartbeat"><span id="hb-dot"></span><span id="hb-time">--:--</span></div>
+
 <script>
   const LAT = -38.3122, LON = 143.6362;
   const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
   let idx = 0;
+  let hasLoadedOnce = false;
+  let lastSuccessMs = 0;
+  let fetchTimer = null;
 
   function fit() {
     const w = window.innerWidth * 0.94, h = window.innerHeight;
@@ -118,7 +133,16 @@
     return t - tw;
   }
 
+  // Flag data as stale if no successful refresh occurs for 45 minutes
+  setInterval(() => {
+    if (lastSuccessMs && (Date.now() - lastSuccessMs > 2700000)) {
+      document.getElementById('hb-dot').className = 'stale';
+    }
+  }, 30000);
+
   async function load() {
+    clearTimeout(fetchTimer);
+    const dot = document.getElementById('hb-dot');
     const url = new URL('/v1/forecast', 'https://' + ['api','open-meteo','com'].join('.'));
     url.searchParams.set('latitude', LAT);
     url.searchParams.set('longitude', LON);
@@ -126,9 +150,14 @@
     url.searchParams.set('daily', 'precipitation_sum');
     url.searchParams.set('timezone', 'Australia/Melbourne');
     url.searchParams.set('forecast_days', '1');
+    url.searchParams.set('_cb', Date.now()); // Cache-buster prevents stale kiosk caching
 
     try {
-      const res = await fetch(url);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      const res = await fetch(url.toString(), { cache: 'no-store', signal: controller.signal });
+      clearTimeout(timeoutId);
+
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const d = await res.json(), c = d.current;
       document.body.classList.toggle('day-mode', c.is_day === 1);
@@ -151,18 +180,33 @@
         else if (dt >= 8) el.classList.add('warn');
       });
 
+      hasLoadedOnce = true;
+      lastSuccessMs = Date.now();
+      dot.className = '';
+      // Show the API's observation timestamp (e.g., "10:45") in the bottom corner
+      document.getElementById('hb-time').textContent = (c.time || '').split('T')[1] || 'LIVE';
       document.getElementById('err').classList.add('hidden');
       fit();
+
+      // Schedule next fetch 1 minute after the next 15-min quarter-hour mark (:01, :16, :31, :46)
+      const now = new Date();
+      const minsToNextQuarter = 15 - (now.getMinutes() % 15);
+      const nextMs = ((minsToNextQuarter + 1) * 60 - now.getSeconds()) * 1000;
+      fetchTimer = setTimeout(load, Math.max(60000, nextMs));
     } catch (e) {
-      const err = document.getElementById('err');
-      err.textContent = 'Error: ' + e.message;
-      err.classList.remove('hidden');
+      dot.className = 'retrying';
+      if (!hasLoadedOnce) {
+        const err = document.getElementById('err');
+        err.textContent = 'Retrying: ' + e.message;
+        err.classList.remove('hidden');
+      }
+      // Fast retry every 15 seconds if offline or dropped
+      fetchTimer = setTimeout(load, 15000);
     }
   }
 
   fit();
   load();
-  setInterval(load, 300000);
 </script>
 </body>
 </html>
