@@ -2,8 +2,8 @@ name: Update BOM Mount Gellibrand
 
 on:
   schedule:
-    - cron: '*/15 * * * *' # Runs every 15 minutes
-  workflow_dispatch: # Allows manual trigger anytime
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,9 +16,12 @@ jobs:
 
       - name: Download Mount Gellibrand JSON
         run: |
-          curl -f -s -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0" \
-            "http://bom.gov.au" \
-            -o mt-gellibrand.json
+          URL="http://bom.gov.au"
+          curl -f -s -L \
+            -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
+            -H "Accept: application/json,text/plain,*/*" \
+            "$URL" -o mt-gellibrand.json
+          jq -e '.observations.data[0]' mt-gellibrand.json > /dev/null
 
       - name: Commit updated weather data
         run: |
