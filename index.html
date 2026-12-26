@@ -62,6 +62,11 @@
   </div>
 
   <div class="slide" id="s-1">
+    <div class="label c-temp fit" data-h="0.26">FEELS LIKE TEMP</div>
+    <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-app">--</span><span class="unit c-temp">°C</span></div></div>
+  </div>
+
+  <div class="slide" id="s-2">
     <div class="label c-wind fit" data-h="0.24">WIND</div>
     <div class="tiers">
       <div class="tier-dir fit" data-h="0.28">
@@ -72,33 +77,33 @@
     </div>
   </div>
 
-  <div class="slide" id="s-2">
+  <div class="slide" id="s-3">
     <div class="label c-gust fit" data-h="0.26">WIND GUSTS</div>
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-gust">--</span><span class="unit c-gust">km/h</span></div></div>
   </div>
 
-  <div class="slide" id="s-3">
+  <div class="slide" id="s-4">
     <div class="label c-hum fit" data-h="0.26">HUMIDITY</div>
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-hum">--</span><span class="unit c-hum">%</span></div></div>
   </div>
 
-  <div class="slide" id="s-4">
+  <div class="slide" id="s-5">
     <div class="label c-dt fit" id="l-dt" data-h="0.26">DELTA-T</div>
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-dt">--</span><span class="unit c-dt" id="u-dt">°C</span></div></div>
   </div>
 
-  <div class="slide" id="s-5">
+  <div class="slide" id="s-6">
     <div class="label c-baro fit" data-h="0.26">QNH PRESSURE</div>
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-qnh">--</span><span class="unit c-baro">hPa</span></div></div>
   </div>
 
-  <div class="slide" id="s-6">
+  <div class="slide" id="s-7">
     <div class="label c-baro fit" data-h="0.26">MSL PRESSURE</div>
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-msl">--</span><span class="unit c-baro">hPa</span></div></div>
   </div>
 
-  <div class="slide" id="s-7">
-    <div class="label c-rain fit" data-h="0.26">RAIN</div>
+  <div class="slide" id="s-8">
+    <div class="label c-rain fit" data-h="0.26">RAIN SINCE 9 AM</div>
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-rain">--</span><span class="unit c-rain">mm</span></div></div>
   </div>
 
@@ -123,7 +128,7 @@
 
   setInterval(() => {
     document.getElementById('s-' + idx).classList.remove('active');
-    idx = (idx + 1) % 8;
+    idx = (idx + 1) % 9;
     document.getElementById('s-' + idx).classList.add('active');
   }, 5000);
 
@@ -161,11 +166,12 @@
       const dt = o.delta_t != null ? Number(o.delta_t) : null;
 
       document.getElementById('v-temp').textContent = fmt1(o.air_temp);
+      document.getElementById('v-app').textContent = fmt1(o.apparent_t ?? o.apparent_temp ?? o.app_temp);
       document.getElementById('v-dir').textContent = dir;
       document.getElementById('v-spd').textContent = spd;
       document.getElementById('v-gust').textContent = o.gust_kmh != null ? Math.round(o.gust_kmh) : spd;
       document.getElementById('v-hum').textContent = o.rel_hum != null ? Math.round(o.rel_hum) : '--';
-      document.getElementById('v-qnh').textContent = fmt1(o.press_qnh);
+      document.getElementById('v-qnh').textContent = fmt1(o.press_qnh ?? o.qnh ?? o.pressQNH ?? o.press);
       document.getElementById('v-msl').textContent = fmt1(o.press_msl);
       document.getElementById('v-rain').textContent = (o.rain_trace && o.rain_trace !== '-') ? Number(o.rain_trace).toFixed(1) : '0.0';
 
