@@ -14,23 +14,44 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Download & Convert Mount Gellibrand AXF to JSON
+      - name: Fetch Mount Gellibrand from BOM VIC XML Feed
         run: |
-          curl --ftp-pasv -f -s -S "ftp://ftp.bom.gov.au/anon/gen/fwo/IDV60801.95845.axf" -o raw.axf
           python3 -c '
-          import csv, json
-          with open("raw.axf", encoding="utf-8", errors="ignore") as f:
-              lines = [l.strip() for l in f if l.strip()]
-          idx = lines.index("[data]") + 1
-          rows = list(csv.DictReader(lines[idx:]))
-          clean = []
-          for r in rows:
-              clean.append({k: (None if v == "-" or v == "" else v) for k, v in r.items()})
-          with open("mt-gellibrand.json", "w") as out:
-              json.dump({"observations": {"data": clean}}, out)
+          import ftplib, io, json, xml.etree.ElementTree as ET
+
+          buf = io.BytesIO()
+          ftp = ftplib.FTP("ftp.bom.gov.au", timeout=20)
+          ftp.login()
+          ftp.cwd("anon/gen/fwo")
+          ftp.retrbinary("RETR IDV60920.xml", buf.write)
+          ftp.quit()
+
+          root = ET.fromstring(buf.getvalue())
+          obs = {}
+          for st in root.findall(".//station"):
+              if st.attrib.get("bom-id") == "090035" or "Gellibrand" in st.attrib.get("stn-name", ""):
+                  period = st.find("period")
+                  obs["local_date_time"] = period.attrib.get("time-local", "") if period is not None else ""
+                  for el in st.findall(".//element"):
+                      t = el.attrib.get("type")
+                      obs[t] = el.text
+                  break
+
+          mapped = {
+              "local_date_time": obs.get("local_date_time", ""),
+              "air_temp": obs.get("air_temperature"),
+              "rel_hum": obs.get("rel-humidity"),
+              "delta_t": obs.get("delta_t"),
+              "wind_dir": obs.get("wind_dir"),
+              "wind_spd_kmh": obs.get("wind_spd_kmh"),
+              "gust_kmh": obs.get("gust_kmh"),
+              "press_msl": obs.get("pres"),
+              "rain_trace": obs.get("rainfall", "0.0")
+          }
+          assert mapped["air_temp"] is not None, "Mount Gellibrand station not found in XML"
+          with open("mt-gellibrand.json", "w") as f:
+              json.dump({"observations": {"data": [mapped]}}, f, indent=2)
           '
-          jq -e '.observations.data[0].air_temp' mt-gellibrand.json > /dev/null
-          rm -f raw.axf
 
       - name: Commit updated weather data
         run: |
