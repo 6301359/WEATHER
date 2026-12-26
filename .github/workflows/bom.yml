@@ -46,6 +46,7 @@ jobs:
               "wind_spd_kmh": obs.get("wind_spd_kmh"),
               "gust_kmh": obs.get("gust_kmh"),
               "press_msl": obs.get("pres"),
+              "press_qnh": obs.get("qnh_pres") or obs.get("press_qnh"),
               "rain_trace": obs.get("rainfall", "0.0")
           }
           assert mapped["air_temp"] is not None, "Mount Gellibrand station not found in XML"
