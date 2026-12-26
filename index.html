@@ -138,6 +138,12 @@
     if (lastOk && Date.now() - lastOk > 3600000) document.getElementById('hb-dot').className = 'stale';
   }, 30000);
 
+  function fmt1(val) {
+    if (val === null || val === undefined || val === '' || val === '-') return '--';
+    const n = Number(val);
+    return Number.isFinite(n) ? n.toFixed(1) : '--';
+  }
+
   async function load() {
     clearTimeout(timer);
     const dot = document.getElementById('hb-dot');
@@ -151,23 +157,21 @@
       const o = j.observations.data[0];
 
       const dir = (o.wind_dir && o.wind_dir !== '-') ? o.wind_dir.toUpperCase() : 'CALM';
-      const spd = o.wind_spd_kmh !== null ? Math.round(o.wind_spd_kmh) : 0;
-      const qnh = o.press_qnh !== null ? Number(o.press_qnh).toFixed(2) : '--';
-      const msl = o.press_msl !== null ? Number(o.press_msl).toFixed(2) : '--';
-      const dt = o.delta_t !== null ? Number(o.delta_t) : null;
+      const spd = o.wind_spd_kmh != null ? Math.round(o.wind_spd_kmh) : 0;
+      const dt = o.delta_t != null ? Number(o.delta_t) : null;
 
-      document.getElementById('v-temp').textContent = o.air_temp !== null ? Number(o.air_temp).toFixed(1) : '--';
+      document.getElementById('v-temp').textContent = fmt1(o.air_temp);
       document.getElementById('v-dir').textContent = dir;
       document.getElementById('v-spd').textContent = spd;
-      document.getElementById('v-gust').textContent = o.gust_kmh !== null ? Math.round(o.gust_kmh) : spd;
-      document.getElementById('v-hum').textContent = o.rel_hum !== null ? Math.round(o.rel_hum) : '--';
-      document.getElementById('v-qnh').textContent = qnh;
-      document.getElementById('v-msl').textContent = msl;
+      document.getElementById('v-gust').textContent = o.gust_kmh != null ? Math.round(o.gust_kmh) : spd;
+      document.getElementById('v-hum').textContent = o.rel_hum != null ? Math.round(o.rel_hum) : '--';
+      document.getElementById('v-qnh').textContent = fmt1(o.press_qnh);
+      document.getElementById('v-msl').textContent = fmt1(o.press_msl);
       document.getElementById('v-rain').textContent = (o.rain_trace && o.rain_trace !== '-') ? Number(o.rain_trace).toFixed(1) : '0.0';
 
       if (degMap[dir] !== undefined) document.getElementById('arrow').style.transform = `rotate(${degMap[dir]}deg)`;
 
-      if (dt !== null) {
+      if (dt !== null && Number.isFinite(dt)) {
         document.getElementById('v-dt').textContent = dt.toFixed(1);
         ['v-dt','l-dt','u-dt'].forEach(id => {
           const el = document.getElementById(id);
