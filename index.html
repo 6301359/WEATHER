@@ -88,11 +88,16 @@
   </div>
 
   <div class="slide" id="s-5">
-    <div class="label c-baro fit" data-h="0.26">BAROMETER</div>
-    <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-baro">--</span><span class="unit c-baro">hPa</span></div></div>
+    <div class="label c-baro fit" data-h="0.26">QNH PRESSURE</div>
+    <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-qnh">--</span><span class="unit c-baro">hPa</span></div></div>
   </div>
 
   <div class="slide" id="s-6">
+    <div class="label c-baro fit" data-h="0.26">MSL PRESSURE</div>
+    <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-msl">--</span><span class="unit c-baro">hPa</span></div></div>
+  </div>
+
+  <div class="slide" id="s-7">
     <div class="label c-rain fit" data-h="0.26">RAIN</div>
     <div class="wrap"><div class="val fit" data-h="0.62"><span id="v-rain">--</span><span class="unit c-rain">mm</span></div></div>
   </div>
@@ -118,7 +123,7 @@
 
   setInterval(() => {
     document.getElementById('s-' + idx).classList.remove('active');
-    idx = (idx + 1) % 7;
+    idx = (idx + 1) % 8;
     document.getElementById('s-' + idx).classList.add('active');
   }, 5000);
 
@@ -147,7 +152,8 @@
 
       const dir = (o.wind_dir && o.wind_dir !== '-') ? o.wind_dir.toUpperCase() : 'CALM';
       const spd = o.wind_spd_kmh !== null ? Math.round(o.wind_spd_kmh) : 0;
-      const baro = o.press_msl !== null ? Math.round(o.press_msl) : (o.press_qnh !== null ? Math.round(o.press_qnh) : '--');
+      const qnh = o.press_qnh !== null ? Number(o.press_qnh).toFixed(2) : '--';
+      const msl = o.press_msl !== null ? Number(o.press_msl).toFixed(2) : '--';
       const dt = o.delta_t !== null ? Number(o.delta_t) : null;
 
       document.getElementById('v-temp').textContent = o.air_temp !== null ? Number(o.air_temp).toFixed(1) : '--';
@@ -155,7 +161,8 @@
       document.getElementById('v-spd').textContent = spd;
       document.getElementById('v-gust').textContent = o.gust_kmh !== null ? Math.round(o.gust_kmh) : spd;
       document.getElementById('v-hum').textContent = o.rel_hum !== null ? Math.round(o.rel_hum) : '--';
-      document.getElementById('v-baro').textContent = baro;
+      document.getElementById('v-qnh').textContent = qnh;
+      document.getElementById('v-msl').textContent = msl;
       document.getElementById('v-rain').textContent = (o.rain_trace && o.rain_trace !== '-') ? Number(o.rain_trace).toFixed(1) : '0.0';
 
       if (degMap[dir] !== undefined) document.getElementById('arrow').style.transform = `rotate(${degMap[dir]}deg)`;
