@@ -40,6 +40,7 @@ jobs:
           mapped = {
               "local_date_time": obs.get("local_date_time", ""),
               "air_temp": obs.get("air_temperature"),
+              "apparent_t": obs.get("apparent_temp"),
               "rel_hum": obs.get("rel-humidity"),
               "delta_t": obs.get("delta_t"),
               "wind_dir": obs.get("wind_dir"),
