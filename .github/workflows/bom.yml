@@ -12,15 +12,13 @@ jobs:
   fetch-bom:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Download Mount Gellibrand JSON
         run: |
-          URL="http://bom.gov.au"
-          curl -f -s -L \
-            -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" \
-            -H "Accept: application/json,text/plain,*/*" \
-            "$URL" -o mt-gellibrand.json
+          HOST="ftp.bom.gov.au"
+          FILE="anon/gen/fwo/IDV60801.95845.json"
+          curl -f -s -S "ftp://${HOST}/${FILE}" -o mt-gellibrand.json
           jq -e '.observations.data[0]' mt-gellibrand.json > /dev/null
 
       - name: Commit updated weather data
