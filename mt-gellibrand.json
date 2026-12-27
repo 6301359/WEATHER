@@ -2,12 +2,12 @@
   "observations": {
     "data": [
       {
-        "local_date_time": "2026-12-28T07:50:00+11:00",
-        "air_temp": "16.6",
-        "apparent_t": "15.6",
+        "local_date_time": "2026-12-28T08:20:00+11:00",
+        "air_temp": "16.7",
+        "apparent_t": "15.7",
         "rel_hum": "100",
         "delta_t": "0.0",
-        "wind_dir": "NE",
+        "wind_dir": null,
         "wind_spd_kmh": "17",
         "gust_kmh": "20",
         "press_msl": "1015.5",
