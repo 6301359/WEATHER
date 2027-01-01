@@ -2,14 +2,14 @@
   "observations": {
     "data": [
       {
-        "local_date_time": "2027-01-02T03:20:00+11:00",
-        "air_temp": "11.3",
-        "apparent_t": "9.6",
-        "rel_hum": "100",
-        "delta_t": "0.0",
-        "wind_dir": "SW",
-        "wind_spd_kmh": "11",
-        "gust_kmh": "13",
+        "local_date_time": "2027-01-02T04:20:00+11:00",
+        "air_temp": "11.7",
+        "apparent_t": "11.2",
+        "rel_hum": "94",
+        "delta_t": "0.5",
+        "wind_dir": "SSW",
+        "wind_spd_kmh": "4",
+        "gust_kmh": "7",
         "press_msl": "1021.3",
         "press_qnh": "1022.1",
         "rain_trace": "0.0"
