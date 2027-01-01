@@ -2,16 +2,16 @@
   "observations": {
     "data": [
       {
-        "local_date_time": "2027-01-01T14:30:00+11:00",
-        "air_temp": "19.8",
-        "apparent_t": "15.7",
-        "rel_hum": "46",
+        "local_date_time": "2027-01-01T15:40:00+11:00",
+        "air_temp": "20.4",
+        "apparent_t": "16.5",
+        "rel_hum": "47",
         "delta_t": "6.2",
-        "wind_dir": "WSW",
+        "wind_dir": "SSW",
         "wind_spd_kmh": "19",
         "gust_kmh": "28",
         "press_msl": "1019.8",
-        "press_qnh": "1020.6",
+        "press_qnh": "1020.5",
         "rain_trace": "0.0"
       }
     ]
